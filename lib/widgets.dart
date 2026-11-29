@@ -446,6 +446,54 @@ class _ConsorcioDropdownState extends State<ConsorcioDropdown> {
   }
 }
 
+
+// ---------- Elegir unidad: Consorcio -> Piso -> Unidad ----------
+Future<Map<String, dynamic>?> elegirUnidad(BuildContext context, int consorcioId) async {
+  final unidades = await Db.all('unidades',
+      where: 'consorcio_id = ?', args: [consorcioId], orderBy: 'piso, numero');
+  if (!context.mounted) return null;
+  if (unidades.isEmpty) {
+    aviso(context, 'Este consorcio todavía no tiene unidades cargadas.');
+    return null;
+  }
+  final pisos = <String, List<Map<String, dynamic>>>{};
+  for (final u in unidades) {
+    pisos.putIfAbsent((u['piso'] ?? '').toString(), () => []).add(u);
+  }
+  return showModalBottomSheet<Map<String, dynamic>>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      builder: (c, scroll) => ListView(
+        controller: scroll,
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Elegí piso y unidad',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          ),
+          for (final e in pisos.entries)
+            ExpansionTile(
+              title: Text('Piso ${e.key.isEmpty ? "-" : e.key}',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              children: [
+                for (final u in e.value)
+                  ListTile(
+                    minVerticalPadding: 14,
+                    title: Text('Unidad ${u['numero'] ?? ''}', style: const TextStyle(fontSize: 18)),
+                    subtitle: Text((u['propietario'] ?? '').toString()),
+                    onTap: () => Navigator.pop(c, u),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 // ---------- Dictado por voz ----------
 class VozTextField extends StatefulWidget {
   final TextEditingController controller;
