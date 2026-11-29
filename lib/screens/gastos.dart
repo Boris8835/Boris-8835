@@ -4,6 +4,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image_picker/image_picker.dart';
 import '../db.dart';
 import '../widgets.dart';
+import '../rubros.dart';
 import 'informe_financiero.dart';
 
 // =====================================================================
@@ -37,6 +38,11 @@ class GastosScreen extends StatelessWidget {
       cargar: () => Db.all('gastos'),
       buscable: (e) => '${e['consorcio_nombre']} ${e['concepto']} ${e['proveedor']}',
       acciones: [
+        IconButton(
+          tooltip: 'Rubros y conceptos',
+          icon: const Icon(Icons.menu_book),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RubrosScreen())),
+        ),
         IconButton(
           tooltip: 'PDF de gastos e ingresos',
           icon: const Icon(Icons.picture_as_pdf),
@@ -261,7 +267,13 @@ class _GastoFormState extends State<GastoForm> {
             ],
             onChanged: (v) => setState(() => _rubro = v ?? 10),
           ),
-          const SizedBox(height: 12),
+          RubroAyuda(
+              rubro: rubroInfo(_rubro),
+              onElegir: (c) {
+                setState(() => _concepto.text = c);
+                aviso(context, 'Concepto cargado: $c');
+              }),
+          const SizedBox(height: 6),
           campo(_concepto, _rubro == 1 ? 'Empleado (nombre y cargo)' : 'Concepto (ej: Reparación bomba)',
               obligatorio: true, icono: Icons.description),
           campo(_prov, _rubro == 9 ? 'Compañía aseguradora' : 'Proveedor', icono: Icons.store),

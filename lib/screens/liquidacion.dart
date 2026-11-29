@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../db.dart';
 import '../expensas.dart';
 import '../mis_expensas.dart';
+import '../rubros.dart';
 import 'datos_liquidacion.dart';
 import '../widgets.dart';
 
@@ -70,6 +71,47 @@ class _LiquidacionScreenState extends State<LiquidacionScreen> {
   void _cambiarMes(int d) {
     setState(() => _mes = DateTime(_mes.year, _mes.month + d));
     _cargar();
+  }
+
+  /// Un desplegable por rubro (1 a 10) con su total, su porcentaje, los gastos y la explicación.
+  List<Widget> _gastosPorRubro() {
+    final total = _gastos.fold<double>(0, (a, g) => a + _m(g));
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: Text('Gastos por rubro (${_gastos.length})',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      ),
+      for (final r in kRubrosInfo)
+        Builder(builder: (context) {
+          final gs = _gastos.where((g) => ((g['rubro'] as int?) ?? 10) == r.numero).toList();
+          final t = gs.fold<double>(0, (a, g) => a + _m(g));
+          final pct = total > 0 ? t / total * 100 : 0.0;
+          return Card(
+            margin: const EdgeInsets.only(bottom: 6),
+            child: ExpansionTile(
+              leading: Icon(r.icono, color: gs.isEmpty ? Colors.black38 : kAzul),
+              title: Text('${r.numero}. ${r.nombre}',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: gs.isEmpty ? Colors.black45 : Colors.black)),
+              subtitle: Text('${fmtPlata(t)} · ${pct.toStringAsFixed(0)} %'),
+              childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (gs.isEmpty) const Text('Sin gastos en este rubro.', style: TextStyle(fontSize: 15)),
+                for (final g in gs)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(g['concepto'].toString()),
+                    subtitle: Text('${fmtFecha(g['fecha']?.toString())} · ${g['tipo']}'),
+                    trailing: Text(fmtPlata(_m(g)), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                RubroAyuda(rubro: r),
+              ],
+            ),
+          );
+        }),
+    ];
   }
 
   Future<void> _compartirPdf() => compartirMisExpensas(context, _cid!, _periodo, _cnombre);
@@ -227,19 +269,7 @@ class _LiquidacionScreenState extends State<LiquidacionScreen> {
                 padding: EdgeInsets.all(20),
                 child: Text('No hay gastos cargados en este mes para este consorcio.',
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 17))),
-          if (_gastos.isNotEmpty)
-            ExpansionTile(
-              title: Text('Gastos del mes (${_gastos.length})',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              children: [
-                for (final g in _gastos)
-                  ListTile(
-                    title: Text(g['concepto'].toString()),
-                    subtitle: Text('${fmtFecha(g['fecha']?.toString())} · ${g['tipo']}'),
-                    trailing: Text(fmtPlata(_m(g)), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-              ],
-            ),
+          if (_gastos.isNotEmpty) ..._gastosPorRubro(),
           if (_legacy != null)
             Card(
               color: const Color(0xFFFFF3CD),
