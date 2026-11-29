@@ -169,14 +169,17 @@ RubroInfo rubroInfo(int n) => kRubrosInfo[(n < 1 || n > 10 ? 10 : n) - 1];
 class RubroAyuda extends StatefulWidget {
   final RubroInfo rubro;
   final void Function(String concepto)? onElegir;
+  final String? seleccionado;
   final bool abierto;
-  const RubroAyuda({super.key, required this.rubro, this.onElegir, this.abierto = false});
+  const RubroAyuda({super.key, required this.rubro, this.onElegir, this.seleccionado, this.abierto = false});
 
   @override
   State<RubroAyuda> createState() => _RubroAyudaState();
 }
 
 class _RubroAyudaState extends State<RubroAyuda> {
+  final _ctl = ExpansionTileController();
+
   @override
   Widget build(BuildContext context) {
     final r = widget.rubro;
@@ -186,11 +189,12 @@ class _RubroAyudaState extends State<RubroAyuda> {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          controller: _ctl,
           key: PageStorageKey('rubro_${r.numero}_${widget.abierto}'),
           initiallyExpanded: widget.abierto,
           leading: Icon(r.icono, color: kAzul),
           title: Text('¿Qué va en "${r.nombre}"?', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          subtitle: const Text('Tocá para ver conceptos y explicación'),
+          subtitle: Text(widget.onElegir != null ? 'Tocá para elegir un concepto' : 'Tocá para ver conceptos y explicación'),
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -211,28 +215,48 @@ class _RubroAyudaState extends State<RubroAyuda> {
             const SizedBox(height: 8),
             const Text('Conceptos posibles', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
             for (final c in r.conceptos)
-              Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(left: 8, bottom: 8),
-                  dense: true,
-                  title: Text(c.titulo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c.detalle, style: const TextStyle(fontSize: 14)),
-                    if (widget.onElegir != null)
-                      Align(
+              if (widget.onElegir != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: widget.seleccionado == c.titulo ? kVerde : kAzul,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 52),
                         alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => widget.onElegir!(c.titulo),
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Usar este concepto'),
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                  ],
+                      onPressed: () {
+                        widget.onElegir!(c.titulo);
+                        _ctl.collapse();
+                      },
+                      child: Row(children: [
+                        Expanded(
+                            child: Text(c.titulo,
+                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
+                        Icon(widget.seleccionado == c.titulo ? Icons.check_circle : Icons.touch_app, color: Colors.white),
+                      ]),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 3, 6, 0),
+                      child: Text(c.detalle, style: const TextStyle(fontSize: 13.5, color: Colors.black87)),
+                    ),
+                  ]),
+                )
+              else
+                Theme(
+                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(left: 8, bottom: 8),
+                    dense: true,
+                    title: Text(c.titulo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Text(c.detalle, style: const TextStyle(fontSize: 14))],
+                  ),
                 ),
-              ),
           ],
         ),
       ),

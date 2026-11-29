@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 import '../db.dart';
@@ -91,7 +92,10 @@ class _GastoFormState extends State<GastoForm> {
   final _monto = TextEditingController();
   final _cuotas = TextEditingController(text: '3');
   final _pagado = TextEditingController();
-  final _comprobante = TextEditingController();
+  final _nroFactura = TextEditingController();
+  final _kConcepto = GlobalKey();
+  String _letra = 'B';
+  String _comprobanteViejo = '';
   final _cuotaNro = TextEditingController(text: '1');
   final _cargas = TextEditingController();
   final _poliza = TextEditingController();
@@ -117,7 +121,14 @@ class _GastoFormState extends State<GastoForm> {
       _cuotas.text = (e['cuotas'] ?? 3).toString();
       _pagado.text = e['pagado']?.toString() ?? '';
       _rubro = (e['rubro'] as int?) ?? 10;
-      _comprobante.text = (e['comprobante'] ?? '').toString();
+      final comp = (e['comprobante'] ?? '').toString();
+      final mc = RegExp(r'Factura\s+([ABC])\s+(\d{4})-?(\d{8})').firstMatch(comp);
+      if (mc != null) {
+        _letra = mc.group(1)!;
+        _nroFactura.text = '${mc.group(2)}${mc.group(3)}';
+      } else {
+        _comprobanteViejo = comp;
+      }
       _cuotaNro.text = (e['cuota_nro'] ?? 1).toString();
       _cargas.text = e['cargas']?.toString() ?? '';
       _poliza.text = (e['poliza'] ?? '').toString();
@@ -183,8 +194,20 @@ class _GastoFormState extends State<GastoForm> {
     }
   }
 
+  String _comprobanteFinal() {
+    final n = _nroFactura.text.replaceAll(RegExp(r'\D'), '');
+    if (n.isEmpty) return _comprobanteViejo;
+    final p = n.padLeft(12, '0');
+    return 'Factura $_letra ${p.substring(0, 4)}-${p.substring(4)}';
+  }
+
   Future<void> _guardar() async {
     if (!_k.currentState!.validate()) return;
+    final nf = _nroFactura.text.replaceAll(RegExp(r'\D'), '');
+    if (nf.isNotEmpty && nf.length != 12) {
+      aviso(context, 'El número de factura tiene 12 dígitos (punto de venta de 4 + número de 8).');
+      return;
+    }
     if (_consorcioNombre.isEmpty) {
       aviso(context, 'Elegí el consorcio.');
       return;
@@ -210,7 +233,7 @@ class _GastoFormState extends State<GastoForm> {
       'foto': _foto,
       'texto_ocr': _ocr,
       'rubro': _rubro,
-      'comprobante': _comprobante.text.trim(),
+      'comprobante': _comprobanteFinal(),
       'cuota_nro': _forma == 'Cuotas' ? (int.tryParse(_cuotaNro.text) ?? 1) : null,
       'cargas': _rubro == 1 ? parseNumero(_cargas.text) : null,
       'poliza': _rubro == 9 ? _poliza.text.trim() : null,
@@ -269,16 +292,52 @@ class _GastoFormState extends State<GastoForm> {
           ),
           RubroAyuda(
               rubro: rubroInfo(_rubro),
+              seleccionado: _concepto.text,
               onElegir: (c) {
                 setState(() => _concepto.text = c);
-                aviso(context, 'Concepto cargado: $c');
+                // vuelve solo al campo Concepto para seguir cargando
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  final ctx = _kConcepto.currentContext;
+                  if (ctx != null) {
+                    Scrollable.ensureVisible(ctx,
+                        duration: const Duration(milliseconds: 350), alignment: 0.15, curve: Curves.easeOut);
+                  }
+                });
               }),
           const SizedBox(height: 6),
-          campo(_concepto, _rubro == 1 ? 'Empleado (nombre y cargo)' : 'Concepto (ej: Reparación bomba)',
-              obligatorio: true, icono: Icons.description),
+          Container(
+            key: _kConcepto,
+            child: campo(_concepto, _rubro == 1 ? 'Empleado (nombre y cargo)' : 'Concepto (ej: Reparación bomba)',
+                obligatorio: true, icono: Icons.description),
+          ),
           campo(_prov, _rubro == 9 ? 'Compañía aseguradora' : 'Proveedor', icono: Icons.store),
           campo(_cuit, 'CUIT proveedor', tipo: TextInputType.number),
-          campo(_comprobante, 'Comprobante (ej: Factura B 0001-00001234)', icono: Icons.confirmation_number),
+          Container(
+            margin: const EdgeInsets.only(top: 4, bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kAzul, width: 1.5)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Comprobante: Factura', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              const Text('Tipo de factura', style: TextStyle(fontSize: 15)),
+              const SizedBox(height: 6),
+              SelectorEstado(opciones: const ['A', 'B', 'C'], valor: _letra, onChanged: (v) => setState(() => _letra = v)),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _nroFactura,
+                keyboardType: TextInputType.number,
+                maxLength: 12,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                decoration: deco('N° de factura (12 dígitos)', icono: Icons.confirmation_number)
+                    .copyWith(helperText: 'Punto de venta (4) + número (8). Ej: 000100001234'),
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_comprobanteViejo.isNotEmpty && _nroFactura.text.isEmpty)
+                Text('Comprobante anterior: $_comprobanteViejo', style: const TextStyle(fontSize: 14)),
+            ]),
+          ),
           if (_rubro == 9) campo(_poliza, 'Número de póliza', icono: Icons.verified_user),
           if (_rubro == 1)
             campo(_cargas, 'Cargas sociales incluidas en el monto (\$)',
