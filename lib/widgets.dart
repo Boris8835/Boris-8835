@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -120,13 +121,49 @@ InputDecoration deco(String label, {IconData? icono}) => InputDecoration(
       fillColor: Colors.white,
     );
 
+/// CUIT con el formato 24-23885219-4 (solo números, 11 dígitos).
+String formatoCuit(String v) {
+  final d = v.replaceAll(RegExp(r'\D'), '');
+  final n = d.length > 11 ? d.substring(0, 11) : d;
+  if (n.length <= 2) return n;
+  if (n.length <= 10) return '${n.substring(0, 2)}-${n.substring(2)}';
+  return '${n.substring(0, 2)}-${n.substring(2, 10)}-${n.substring(10)}';
+}
+
+/// Número de factura con el formato 000029-38975066 (6 dígitos, guión y el resto).
+/// No tiene tope: se pueden cargar más números si hace falta.
+String formatoFactura(String v) {
+  final d = v.replaceAll(RegExp(r'\D'), '');
+  if (d.length <= 6) return d;
+  return '${d.substring(0, 6)}-${d.substring(6)}';
+}
+
+class _FormatoTexto extends TextInputFormatter {
+  final String Function(String) formato;
+  const _FormatoTexto(this.formato);
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue viejo, TextEditingValue nuevo) {
+    final t = formato(nuevo.text);
+    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+  }
+}
+
+const TextInputFormatter cuitFormatter = _FormatoTexto(formatoCuit);
+const TextInputFormatter facturaFormatter = _FormatoTexto(formatoFactura);
+
 Widget campo(TextEditingController c, String label,
-    {TextInputType? tipo, int lineas = 1, bool obligatorio = false, IconData? icono}) {
+    {TextInputType? tipo,
+    int lineas = 1,
+    bool obligatorio = false,
+    IconData? icono,
+    List<TextInputFormatter>? formatters}) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
       controller: c,
       keyboardType: tipo,
+      inputFormatters: formatters,
       minLines: lineas,
       maxLines: lineas == 1 ? 1 : lineas + 3,
       style: const TextStyle(fontSize: 18),
@@ -252,19 +289,30 @@ class ConsorcioDropdown extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>?> onChanged;
   final String etiqueta;
   const ConsorcioDropdown(
-      {super.key, required this.valor, required this.onChanged, this.etiqueta = 'Consorcio *'});
+      {super.key, required this.valor, required this.onChanged, this.etiqueta = 'Consorcio'});
 
   @override
   State<ConsorcioDropdown> createState() => _ConsorcioDropdownState();
 }
 
+const _kPaletaConsorcios = [
+  Color(0xFF1565C0),
+  Color(0xFF00897B),
+  Color(0xFF6A1B9A),
+  Color(0xFFEF6C00),
+  Color(0xFFC62828),
+  Color(0xFF283593),
+];
+
 class _ConsorcioDropdownState extends State<ConsorcioDropdown> {
   List<Map<String, dynamic>> _lista = [];
   bool _listo = false;
+  int? _sel;
 
   @override
   void initState() {
     super.initState();
+    _sel = widget.valor;
     Db.all('consorcios', orderBy: 'nombre COLLATE NOCASE').then((l) {
       if (mounted) {
         setState(() {
@@ -273,6 +321,71 @@ class _ConsorcioDropdownState extends State<ConsorcioDropdown> {
         });
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant ConsorcioDropdown old) {
+    super.didUpdateWidget(old);
+    if (widget.valor != old.valor) _sel = widget.valor;
+  }
+
+  Future<void> _elegir() async {
+    final id = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF4F6FA),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 10),
+            Container(width: 44, height: 5, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(3))),
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('Elegí el consorcio', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+            ),
+            Flexible(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+                shrinkWrap: true,
+                itemCount: _lista.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (c, i) {
+                  final e = _lista[i];
+                  final activo = e['id'] == _sel;
+                  final color = _kPaletaConsorcios[i % _kPaletaConsorcios.length];
+                  return Material(
+                    color: color,
+                    borderRadius: BorderRadius.circular(16),
+                    elevation: activo ? 5 : 2,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.pop(c, e['id'] as int),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        child: Row(children: [
+                          const Icon(Icons.apartment, color: Colors.white, size: 30),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Text(e['nombre'].toString(),
+                                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900))),
+                          if (activo) const Icon(Icons.check_circle, color: Colors.white, size: 28),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (id != null) {
+      setState(() => _sel = id);
+      widget.onChanged(_lista.firstWhere((e) => e['id'] == id));
+    }
   }
 
   @override
@@ -288,71 +401,49 @@ class _ConsorcioDropdownState extends State<ConsorcioDropdown> {
         ),
       );
     }
-    final existe = _lista.any((e) => e['id'] == widget.valor);
+    final idx = _lista.indexWhere((e) => e['id'] == _sel);
+    final elegido = idx >= 0 ? _lista[idx] : null;
+    final colores = elegido == null
+        ? const [Color(0xFFFF8F00), Color(0xFFEF6C00)]
+        : [_kPaletaConsorcios[idx % _kPaletaConsorcios.length], kAzul];
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: DropdownButtonFormField<int>(
-        value: existe ? widget.valor : null,
-        isExpanded: true,
-        decoration: deco(widget.etiqueta, icono: Icons.apartment),
-        style: const TextStyle(fontSize: 18, color: Colors.black),
-        items: _lista
-            .map((e) => DropdownMenuItem<int>(
-                value: e['id'] as int, child: Text(e['nombre'].toString(), overflow: TextOverflow.ellipsis)))
-            .toList(),
-        onChanged: (v) {
-          widget.onChanged(v == null ? null : _lista.firstWhere((e) => e['id'] == v));
-        },
+      child: Material(
+        borderRadius: BorderRadius.circular(18),
+        elevation: 3,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _elegir,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(colors: colores, begin: Alignment.centerLeft, end: Alignment.centerRight),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+                child: const Icon(Icons.apartment, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.etiqueta.replaceAll(' *', '').toUpperCase(),
+                      style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                  Text(elegido == null ? 'ELEGIR CONSORCIO' : elegido['nombre'].toString(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                ]),
+              ),
+              const Icon(Icons.expand_more, color: Colors.white, size: 32),
+            ]),
+          ),
+        ),
       ),
     );
   }
-}
-
-// ---------- Elegir unidad: Consorcio -> Piso -> Unidad ----------
-Future<Map<String, dynamic>?> elegirUnidad(BuildContext context, int consorcioId) async {
-  final unidades = await Db.all('unidades',
-      where: 'consorcio_id = ?', args: [consorcioId], orderBy: 'piso, numero');
-  if (!context.mounted) return null;
-  if (unidades.isEmpty) {
-    aviso(context, 'Este consorcio todavía no tiene unidades cargadas.');
-    return null;
-  }
-  final pisos = <String, List<Map<String, dynamic>>>{};
-  for (final u in unidades) {
-    pisos.putIfAbsent((u['piso'] ?? '').toString(), () => []).add(u);
-  }
-  return showModalBottomSheet<Map<String, dynamic>>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.8,
-      builder: (c, scroll) => ListView(
-        controller: scroll,
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Elegí piso y unidad',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          ),
-          for (final e in pisos.entries)
-            ExpansionTile(
-              title: Text('Piso ${e.key.isEmpty ? "-" : e.key}',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              children: [
-                for (final u in e.value)
-                  ListTile(
-                    minVerticalPadding: 14,
-                    title: Text('Unidad ${u['numero'] ?? ''}', style: const TextStyle(fontSize: 18)),
-                    subtitle: Text((u['propietario'] ?? '').toString()),
-                    onTap: () => Navigator.pop(c, u),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
 // ---------- Dictado por voz ----------

@@ -116,16 +116,17 @@ class _GastoFormState extends State<GastoForm> {
       _consorcioNombre = (e['consorcio_nombre'] ?? '').toString();
       _concepto.text = (e['concepto'] ?? '').toString();
       _prov.text = (e['proveedor'] ?? '').toString();
-      _cuit.text = (e['cuit'] ?? '').toString();
+      _cuit.text = formatoCuit((e['cuit'] ?? '').toString());
       _monto.text = e['monto']?.toString() ?? '';
       _cuotas.text = (e['cuotas'] ?? 3).toString();
       _pagado.text = e['pagado']?.toString() ?? '';
       _rubro = (e['rubro'] as int?) ?? 10;
       final comp = (e['comprobante'] ?? '').toString();
-      final mc = RegExp(r'Factura\s+([ABC])\s+(\d{4})-?(\d{8})').firstMatch(comp);
+      final mc = RegExp(r'Factura\s+([ABC])\s+(\d+)-?(\d+)').firstMatch(comp);
       if (mc != null) {
         _letra = mc.group(1)!;
-        _nroFactura.text = '${mc.group(2)}${mc.group(3)}';
+        final pv = mc.group(2)!;
+        _nroFactura.text = formatoFactura('${pv.length < 6 ? pv.padLeft(6, '0') : pv}${mc.group(3)}');
       } else {
         _comprobanteViejo = comp;
       }
@@ -197,15 +198,14 @@ class _GastoFormState extends State<GastoForm> {
   String _comprobanteFinal() {
     final n = _nroFactura.text.replaceAll(RegExp(r'\D'), '');
     if (n.isEmpty) return _comprobanteViejo;
-    final p = n.padLeft(12, '0');
-    return 'Factura $_letra ${p.substring(0, 4)}-${p.substring(4)}';
+    return 'Factura $_letra ${formatoFactura(n)}';
   }
 
   Future<void> _guardar() async {
     if (!_k.currentState!.validate()) return;
     final nf = _nroFactura.text.replaceAll(RegExp(r'\D'), '');
-    if (nf.isNotEmpty && nf.length != 12) {
-      aviso(context, 'El número de factura tiene 12 dígitos (punto de venta de 4 + número de 8).');
+    if (nf.isNotEmpty && nf.length < 7) {
+      aviso(context, 'El número de factura está incompleto. Formato: 000029-38975066');
       return;
     }
     if (_consorcioNombre.isEmpty) {
@@ -311,7 +311,7 @@ class _GastoFormState extends State<GastoForm> {
                 obligatorio: true, icono: Icons.description),
           ),
           campo(_prov, _rubro == 9 ? 'Compañía aseguradora' : 'Proveedor', icono: Icons.store),
-          campo(_cuit, 'CUIT proveedor', tipo: TextInputType.number),
+          campo(_cuit, 'CUIT proveedor (ej: 24-23885219-4)', tipo: TextInputType.number, formatters: [cuitFormatter]),
           Container(
             margin: const EdgeInsets.only(top: 4, bottom: 8),
             padding: const EdgeInsets.all(12),
@@ -327,11 +327,10 @@ class _GastoFormState extends State<GastoForm> {
               TextField(
                 controller: _nroFactura,
                 keyboardType: TextInputType.number,
-                maxLength: 12,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: [facturaFormatter],
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-                decoration: deco('N° de factura (12 dígitos)', icono: Icons.confirmation_number)
-                    .copyWith(helperText: 'Punto de venta (4) + número (8). Ej: 000100001234'),
+                decoration: deco('N° de factura', icono: Icons.confirmation_number)
+                    .copyWith(helperText: 'Formato 000029-38975066. Podés escribir más números si hace falta.'),
                 onChanged: (_) => setState(() {}),
               ),
               if (_comprobanteViejo.isNotEmpty && _nroFactura.text.isEmpty)

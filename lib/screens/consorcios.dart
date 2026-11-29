@@ -54,14 +54,14 @@ class ConsorcioForm extends StatefulWidget {
 class _ConsorcioFormState extends State<ConsorcioForm> {
   final _k = GlobalKey<FormState>();
   late final _nombre = TextEditingController(text: widget.existente?['nombre']);
-  late final _cuit = TextEditingController(text: widget.existente?['cuit']);
+  late final _cuit = TextEditingController(text: formatoCuit((widget.existente?['cuit'] ?? '').toString()));
   late final _dir = TextEditingController(text: widget.existente?['direccion']);
   late final _adm = TextEditingController(text: widget.existente?['admin_nombre']);
   late final _tel = TextEditingController(text: widget.existente?['admin_tel']);
   late final _mail = TextEditingController(text: widget.existente?['admin_email']);
   late final _notas = TextEditingController(text: widget.existente?['notas']);
   late final _matricula = TextEditingController(text: widget.existente?['admin_matricula']);
-  late final _admCuit = TextEditingController(text: widget.existente?['admin_cuit']);
+  late final _admCuit = TextEditingController(text: formatoCuit((widget.existente?['admin_cuit'] ?? '').toString()));
   late final _web = TextEditingController(text: widget.existente?['web_reclamos']);
   late final _telRec = TextEditingController(text: widget.existente?['tel_reclamos']);
   late final _qr = TextEditingController(text: widget.existente?['qr_enlace']);
@@ -123,7 +123,7 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
         key: _k,
         child: ListView(padding: const EdgeInsets.all(14), children: [
           campo(_nombre, 'Nombre del consorcio', obligatorio: true, icono: Icons.apartment),
-          campo(_cuit, 'CUIT', tipo: TextInputType.number, icono: Icons.badge),
+          campo(_cuit, 'CUIT (ej: 24-23885219-4)', tipo: TextInputType.number, icono: Icons.badge, formatters: [cuitFormatter]),
           campo(_dir, 'Dirección', icono: Icons.place),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 6),
@@ -134,7 +134,7 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
           campo(_tel, 'Teléfono', tipo: TextInputType.phone, icono: Icons.phone),
           campo(_mail, 'Correo electrónico', tipo: TextInputType.emailAddress, icono: Icons.email),
           campo(_matricula, 'Número de inscripción / matrícula del administrador', icono: Icons.verified),
-          campo(_admCuit, 'CUIT del administrador', tipo: TextInputType.number),
+          campo(_admCuit, 'CUIT del administrador (ej: 24-23885219-4)', tipo: TextInputType.number, formatters: [cuitFormatter]),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 6),
             child: Text('Datos para la liquidación (art. 10)',
