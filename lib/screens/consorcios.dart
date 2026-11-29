@@ -60,6 +60,15 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
   late final _tel = TextEditingController(text: widget.existente?['admin_tel']);
   late final _mail = TextEditingController(text: widget.existente?['admin_email']);
   late final _notas = TextEditingController(text: widget.existente?['notas']);
+  late final _matricula = TextEditingController(text: widget.existente?['admin_matricula']);
+  late final _admCuit = TextEditingController(text: widget.existente?['admin_cuit']);
+  late final _web = TextEditingController(text: widget.existente?['web_reclamos']);
+  late final _telRec = TextEditingController(text: widget.existente?['tel_reclamos']);
+  late final _qr = TextEditingController(text: widget.existente?['qr_enlace']);
+  late final _banco = TextEditingController(text: widget.existente?['banco']);
+  late final _cbu = TextEditingController(text: widget.existente?['cbu']);
+  late final _formasPago = TextEditingController(text: widget.existente?['formas_pago']);
+  late final _notasLiq = TextEditingController(text: widget.existente?['notas_liq']);
   late String _firma = (widget.existente?['firma'] ?? '').toString();
   bool _procesando = false;
 
@@ -91,6 +100,15 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
       'admin_email': _mail.text.trim(),
       'notas': _notas.text.trim(),
       'firma': _firma,
+      'admin_matricula': _matricula.text.trim(),
+      'admin_cuit': _admCuit.text.trim(),
+      'web_reclamos': _web.text.trim(),
+      'tel_reclamos': _telRec.text.trim(),
+      'qr_enlace': _qr.text.trim(),
+      'banco': _banco.text.trim(),
+      'cbu': _cbu.text.trim(),
+      'formas_pago': _formasPago.text.trim(),
+      'notas_liq': _notasLiq.text.trim(),
       'creado': widget.existente?['creado'] ?? DateTime.now().toIso8601String(),
     };
     await Db.save('consorcios', v);
@@ -115,6 +133,21 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
           campo(_adm, 'Nombre y apellido / razón social', icono: Icons.person),
           campo(_tel, 'Teléfono', tipo: TextInputType.phone, icono: Icons.phone),
           campo(_mail, 'Correo electrónico', tipo: TextInputType.emailAddress, icono: Icons.email),
+          campo(_matricula, 'Número de inscripción / matrícula del administrador', icono: Icons.verified),
+          campo(_admCuit, 'CUIT del administrador', tipo: TextInputType.number),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 6),
+            child: Text('Datos para la liquidación (art. 10)',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          ),
+          campo(_web, 'Sitio web oficial para reclamos', tipo: TextInputType.url, icono: Icons.language),
+          campo(_telRec, 'Teléfono oficial para reclamos', tipo: TextInputType.phone, icono: Icons.support_agent),
+          campo(_qr, 'Enlace del QR (carpeta con facturas y comprobantes del período)',
+              tipo: TextInputType.url, icono: Icons.qr_code_2),
+          campo(_banco, 'Banco y tipo de cuenta del consorcio', icono: Icons.account_balance),
+          campo(_cbu, 'CBU / alias', icono: Icons.pin),
+          campo(_formasPago, 'Formas de pago (efectivo, transferencia, dónde y horarios)', lineas: 2),
+          campo(_notasLiq, 'Notas para la liquidación', lineas: 2),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(12),

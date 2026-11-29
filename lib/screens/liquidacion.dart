@@ -4,7 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../db.dart';
 import '../expensas.dart';
-import '../pdf_informes.dart';
+import '../mis_expensas.dart';
+import 'datos_liquidacion.dart';
 import '../widgets.dart';
 
 // =====================================================================
@@ -71,30 +72,13 @@ class _LiquidacionScreenState extends State<LiquidacionScreen> {
     _cargar();
   }
 
-  List<Map<String, dynamic>> _filasParaPdf() {
-    if (_emitida) return _expensas;
-    return [
-      for (final u in _unidades)
-        {
-          'unidad_txt': 'Piso ${u['piso']} - ${u['numero']}',
-          'propietario': u['propietario'] ?? '',
-          'coeficiente': _coef(u),
-          'ordinarias': _ord(u),
-          'extraordinarias': _ext(u),
-          'total': _ord(u) + _ext(u),
-        }
-    ];
-  }
+  Future<void> _compartirPdf() => compartirMisExpensas(context, _cid!, _periodo, _cnombre);
 
-  Future<void> _compartirPdf() async {
-    try {
-      final cons = await Db.one('consorcios', _cid!);
-      final f = await pdfLiquidacion(cons, _cnombre, _periodo, _gastos, _filasParaPdf(), _emitida);
-      await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
-          text: 'Liquidación de expensas - $_cnombre - $_periodoTxt');
-    } catch (e) {
-      if (mounted) aviso(context, 'No se pudo generar el PDF: $e');
-    }
+  Future<void> _abrirDatos() async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => DatosLiquidacionScreen(consorcioId: _cid!, consorcioNombre: _cnombre, periodo: _periodo)));
   }
 
   Future<void> _emitirExpensas() async {
@@ -180,6 +164,10 @@ class _LiquidacionScreenState extends State<LiquidacionScreen> {
                   style: TextStyle(fontSize: 17))),
         if (_cargando) const LinearProgressIndicator(),
         if (_cid != null && !_cargando) ...[
+          BotonGrande(icono: Icons.gavel, texto: 'JUICIOS Y BANCO DEL MES', color: const Color(0xFF455A64), onPressed: _abrirDatos),
+          const SizedBox(height: 8),
+          BotonGrande(icono: Icons.description, texto: 'MIS EXPENSAS (PDF art. 10)', color: kVerde, onPressed: _compartirPdf),
+          const SizedBox(height: 8),
           Card(
             color: kAzul,
             child: Padding(

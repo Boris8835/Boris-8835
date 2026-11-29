@@ -12,6 +12,20 @@ import 'informe_financiero.dart';
 const kTiposGasto = ['Expensa ordinaria', 'Expensa extraordinaria'];
 const kFormasPago = ['Contado', 'Cuotas', 'Pago parcial'];
 
+/// Los 10 rubros del modelo "Mis expensas" (art. 10).
+const kRubros = [
+  'Remuneraciones',
+  'Servicios públicos',
+  'Abonos de servicios',
+  'Mantenimiento de partes comunes',
+  'Reparaciones en unidades',
+  'Gastos bancarios',
+  'Limpieza',
+  'Administración',
+  'Seguros',
+  'Otros',
+];
+
 class GastosScreen extends StatelessWidget {
   const GastosScreen({super.key});
 
@@ -41,7 +55,7 @@ class GastosScreen extends StatelessWidget {
           title: Text(fmtPlata(e['monto'] as num?),
               style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
           subtitle: Text(
-              '${e['concepto'] ?? ''}\n${e['consorcio_nombre'] ?? ''} · ${fmtFecha(e['fecha']?.toString())}\n${e['tipo'] ?? ''} · ${e['forma_pago'] ?? ''}'),
+              '${e['concepto'] ?? ''}\n${e['consorcio_nombre'] ?? ''} · ${fmtFecha(e['fecha']?.toString())}\nRubro ${e['rubro'] ?? 10} · ${e['tipo'] ?? ''} · ${e['forma_pago'] ?? ''}${e['forma_pago'] == 'Cuotas' ? ' (cuota ${e['cuota_nro'] ?? 1} de ${e['cuotas'] ?? 1})' : ''}'),
           isThreeLine: true,
           onTap: () async {
             await Navigator.push(c, MaterialPageRoute(builder: (_) => GastoForm(existente: e)));
@@ -71,6 +85,11 @@ class _GastoFormState extends State<GastoForm> {
   final _monto = TextEditingController();
   final _cuotas = TextEditingController(text: '3');
   final _pagado = TextEditingController();
+  final _comprobante = TextEditingController();
+  final _cuotaNro = TextEditingController(text: '1');
+  final _cargas = TextEditingController();
+  final _poliza = TextEditingController();
+  int _rubro = 10;
   DateTime _fecha = DateTime.now();
   String _tipo = kTiposGasto.first;
   String _forma = kFormasPago.first;
@@ -91,6 +110,11 @@ class _GastoFormState extends State<GastoForm> {
       _monto.text = e['monto']?.toString() ?? '';
       _cuotas.text = (e['cuotas'] ?? 3).toString();
       _pagado.text = e['pagado']?.toString() ?? '';
+      _rubro = (e['rubro'] as int?) ?? 10;
+      _comprobante.text = (e['comprobante'] ?? '').toString();
+      _cuotaNro.text = (e['cuota_nro'] ?? 1).toString();
+      _cargas.text = e['cargas']?.toString() ?? '';
+      _poliza.text = (e['poliza'] ?? '').toString();
       _fecha = DateTime.tryParse((e['fecha'] ?? '').toString()) ?? DateTime.now();
       _tipo = (e['tipo'] ?? kTiposGasto.first).toString();
       _forma = (e['forma_pago'] ?? kFormasPago.first).toString();
@@ -179,6 +203,11 @@ class _GastoFormState extends State<GastoForm> {
       'pagado': _forma == 'Pago parcial' ? parseNumero(_pagado.text) : null,
       'foto': _foto,
       'texto_ocr': _ocr,
+      'rubro': _rubro,
+      'comprobante': _comprobante.text.trim(),
+      'cuota_nro': _forma == 'Cuotas' ? (int.tryParse(_cuotaNro.text) ?? 1) : null,
+      'cargas': _rubro == 1 ? parseNumero(_cargas.text) : null,
+      'poliza': _rubro == 9 ? _poliza.text.trim() : null,
     });
     if (mounted) Navigator.pop(context);
   }
@@ -222,9 +251,26 @@ class _GastoFormState extends State<GastoForm> {
               _consorcioNombre = c?['nombre']?.toString() ?? _consorcioNombre;
             }),
           ),
-          campo(_concepto, 'Concepto (ej: Reparación bomba)', obligatorio: true, icono: Icons.description),
-          campo(_prov, 'Proveedor', icono: Icons.store),
+          DropdownButtonFormField<int>(
+            value: _rubro,
+            isExpanded: true,
+            decoration: deco('Rubro de la liquidación *'),
+            items: [
+              for (var i = 0; i < kRubros.length; i++)
+                DropdownMenuItem(value: i + 1, child: Text('${i + 1}. ${kRubros[i]}', style: const TextStyle(fontSize: 16))),
+            ],
+            onChanged: (v) => setState(() => _rubro = v ?? 10),
+          ),
+          const SizedBox(height: 12),
+          campo(_concepto, _rubro == 1 ? 'Empleado (nombre y cargo)' : 'Concepto (ej: Reparación bomba)',
+              obligatorio: true, icono: Icons.description),
+          campo(_prov, _rubro == 9 ? 'Compañía aseguradora' : 'Proveedor', icono: Icons.store),
           campo(_cuit, 'CUIT proveedor', tipo: TextInputType.number),
+          campo(_comprobante, 'Comprobante (ej: Factura B 0001-00001234)', icono: Icons.confirmation_number),
+          if (_rubro == 9) campo(_poliza, 'Número de póliza', icono: Icons.verified_user),
+          if (_rubro == 1)
+            campo(_cargas, 'Cargas sociales incluidas en el monto (\$)',
+                tipo: const TextInputType.numberWithOptions(decimal: true)),
           TextFormField(
             controller: _monto,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -254,6 +300,7 @@ class _GastoFormState extends State<GastoForm> {
           const SizedBox(height: 12),
           if (_forma == 'Cuotas') ...[
             campo(_cuotas, 'Cantidad de cuotas', tipo: TextInputType.number),
+            campo(_cuotaNro, 'Cuota que se paga ahora (ej: 3 de 10)', tipo: TextInputType.number),
             if ((int.tryParse(_cuotas.text) ?? 0) > 0)
               Text('Cuota estimada: ${fmtPlata(monto / (int.tryParse(_cuotas.text) ?? 1))}',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),

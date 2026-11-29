@@ -30,6 +30,28 @@ class Db {
     consorcio_id INTEGER, consorcio_nombre TEXT, fecha TEXT,
     concepto TEXT, tipo TEXT, monto REAL, notas TEXT)''';
 
+  /// v6: modelo "Mis expensas" (art. 10): rubros, comprobantes, cuotas, juicios, banco, datos legales.
+  static Future<void> _migrar6(Database db) async {
+    for (final c in [
+      'admin_matricula TEXT', 'admin_cuit TEXT', 'web_reclamos TEXT', 'tel_reclamos TEXT',
+      'qr_enlace TEXT', 'banco TEXT', 'cbu TEXT', 'formas_pago TEXT', 'notas_liq TEXT',
+    ]) {
+      await _intentar(db, 'ALTER TABLE consorcios ADD COLUMN $c');
+    }
+    for (final c in [
+      'rubro INTEGER', 'comprobante TEXT', 'cuota_nro INTEGER', 'cargas REAL', 'poliza TEXT',
+    ]) {
+      await _intentar(db, 'ALTER TABLE gastos ADD COLUMN $c');
+    }
+    await db.execute('''CREATE TABLE IF NOT EXISTS juicios(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      consorcio_id INTEGER, consorcio_nombre TEXT, caratula TEXT, expediente TEXT,
+      juzgado TEXT, estado TEXT, monto REAL, notas TEXT)''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS banco_mov(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      consorcio_id INTEGER, fecha TEXT, concepto TEXT, debito REAL, credito REAL)''');
+  }
+
   static Future<void> _intentar(Database db, String sql) async {
     try {
       await db.execute(sql);
@@ -97,7 +119,7 @@ class Db {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'consorcio_field.db'),
-      version: 5,
+      version: 6,
       onUpgrade: (db, viejo, nuevo) async {
         if (viejo < 2) {
           await db.execute(_tablaLiquidaciones);
@@ -110,6 +132,9 @@ class Db {
         }
         if (viejo < 5) {
           await _migrar5(db);
+        }
+        if (viejo < 6) {
+          await _migrar6(db);
         }
       },
       onCreate: (db, v) async {
@@ -154,6 +179,7 @@ class Db {
         await db.execute('''CREATE TABLE reclamo_historial(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           reclamo_id INTEGER NOT NULL, fecha TEXT, texto TEXT, foto TEXT)''');
+        await _migrar6(db);
       },
     );
     return _db!;
