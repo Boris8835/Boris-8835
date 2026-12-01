@@ -138,7 +138,7 @@ pw.Widget pdfInfoCard(String titulo, List<List<String>> pares, PdfColor color) {
         pw.Text(limpio(titulo).toUpperCase(),
             style: pw.TextStyle(color: color, fontSize: 9, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 5),
-        for (final par in pares)
+        for (final par in pares.where((p) => p[1].trim().isNotEmpty && p[1].trim() != '-'))
           pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 2),
             child: pw.RichText(
@@ -210,7 +210,11 @@ pw.Widget pdfPie(pw.Context c) {
 }
 
 /// Carga la imagen de la firma del administrador (si el consorcio tiene una).
+/// La firma solo va en el PDF si el administrador la activa para ese documento.
+bool pdfFirmaActiva = false;
+
 Future<pw.MemoryImage?> cargarFirma(Map<String, dynamic>? cons) async {
+  if (!pdfFirmaActiva) return null;
   try {
     final ruta = (cons?['firma'] ?? '').toString();
     if (ruta.isEmpty) return null;
@@ -224,6 +228,7 @@ Future<pw.MemoryImage?> cargarFirma(Map<String, dynamic>? cons) async {
 
 /// Bloque de firma del administrador al final del informe.
 pw.Widget pdfBloqueFirma(Map<String, dynamic>? cons, pw.MemoryImage? firma) {
+  if (firma == null) return pw.SizedBox();
   final nombre = limpio(cons?['admin_nombre'] ?? '');
   return pw.Container(
     margin: const pw.EdgeInsets.only(top: 26),

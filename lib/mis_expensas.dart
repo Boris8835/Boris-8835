@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'db.dart';
 import 'expensas.dart';
+import 'firma_pdf.dart';
 import 'fondos.dart';
 import 'pdf_estilo.dart';
 import 'screens/gastos.dart' show kRubros;
@@ -269,8 +270,9 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
     }
   }
   body.add(pdfSeccion('Resumen de movimientos bancarios', color: cAzul));
-  if (_s(c['banco']).isNotEmpty || _s(c['cbu']).isNotEmpty) {
-    body.add(_dato('Cuenta: ${_s(c['banco'])} ${_s(c['cbu']).isEmpty ? '' : ' - CBU/alias ${_s(c['cbu'])}'}'));
+  final cuentaBanco = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CBU/alias ${_s(c['cbu'])}'].where((x) => x.isNotEmpty).join(' - ');
+  if (cuentaBanco.isNotEmpty) {
+    body.add(_dato('Cuenta: $cuentaBanco'));
     body.add(pw.SizedBox(height: 3));
   }
   if (movs.isEmpty) {
@@ -351,14 +353,6 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
     ));
   }
 
-  // ---- Notas
-  body.add(pdfSeccion('Notas', color: cNaranja));
-  body.add(_dato(_s(c['notas_liq']).isEmpty ? 'Sin notas.' : _s(c['notas_liq'])));
-  if (d.gastos.any((g) => g['forma_pago'] == 'Cuotas')) {
-    body.add(pw.SizedBox(height: 2));
-    body.add(_dato('Los gastos en cuotas indican qué cuota se paga en el período (ej: cuota 3 de 10).'));
-  }
-
   // ---- Estado de cuentas y prorrateo por unidad
   body.add(pdfSeccion('Estado de cuentas y prorrateo por unidad', color: cNavy));
   final filasU = <List<pw.Widget>>[];
@@ -423,37 +417,41 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
       'Cada unidad paga su porcentual (fijado por el reglamento) sobre el total a repartir. Debe = saldo anterior + ordinarias + extraordinarias - pagos del mes.',
       style: const pw.TextStyle(fontSize: 8.5, color: cTenue)));
 
-  // ---- Formas de pago, reclamos y QR
-  body.add(pdfSeccion('Formas de pago y reclamos', color: cVerde));
+  // ---- Reclamos y documentación (solo lo que está cargado)
   final enlace = _s(c['qr_enlace']);
-  body.add(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-    pw.Expanded(
-      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        _dato('Formas de pago: ${_s(c['formas_pago']).isEmpty ? '-' : _s(c['formas_pago'])}'),
-        pw.SizedBox(height: 3),
-        _dato('Cuenta del consorcio: ${_s(c['banco']).isEmpty ? '-' : _s(c['banco'])} ${_s(c['cbu']).isEmpty ? '' : '- CBU/alias ${_s(c['cbu'])}'}'),
-        pw.SizedBox(height: 3),
-        _dato('Reclamos - sitio web: ${_s(c['web_reclamos']).isEmpty ? '-' : _s(c['web_reclamos'])}'),
-        _dato('Reclamos - teléfono: ${_s(c['tel_reclamos']).isEmpty ? '-' : _s(c['tel_reclamos'])}'),
-        pw.SizedBox(height: 6),
-        pw.Text('Documentación del período: facturas, comprobantes y constancia de aportes y contribuciones del personal.',
-            style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: cNavy)),
-        if (enlace.isNotEmpty)
-          pw.UrlLink(
-              destination: enlace,
-              child: pw.Text(limpio(enlace), style: const pw.TextStyle(fontSize: 8.5, color: cAzul, decoration: pw.TextDecoration.underline))),
-      ]),
-    ),
-    if (enlace.isNotEmpty)
-      pw.Container(
-        margin: const pw.EdgeInsets.only(left: 10),
-        child: pw.Column(children: [
-          pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: enlace, width: 84, height: 84),
-          pw.SizedBox(height: 2),
-          pw.Text('Escaneá para ver los comprobantes', style: const pw.TextStyle(fontSize: 7.5, color: cTenue)),
+  final web = _s(c['web_reclamos']);
+  final telRec = _s(c['tel_reclamos']);
+  final cuenta = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CBU/alias ${_s(c['cbu'])}'].where((x) => x.isNotEmpty).join(' - ');
+  if (enlace.isNotEmpty || web.isNotEmpty || telRec.isNotEmpty || cuenta.isNotEmpty) {
+    body.add(pdfSeccion('Reclamos y documentación', color: cVerde));
+    body.add(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Expanded(
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          if (cuenta.isNotEmpty) ...[_dato('Cuenta del consorcio: $cuenta'), pw.SizedBox(height: 3)],
+          if (web.isNotEmpty) _dato('Reclamos - sitio web: $web'),
+          if (telRec.isNotEmpty) _dato('Reclamos - teléfono: $telRec'),
+          if (enlace.isNotEmpty) ...[
+            pw.SizedBox(height: 6),
+            pw.Text('Documentación del período: facturas, comprobantes y constancia de aportes y contribuciones del personal.',
+                style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: cNavy)),
+            pw.UrlLink(
+                destination: enlace,
+                child: pw.Text(limpio(enlace),
+                    style: const pw.TextStyle(fontSize: 8.5, color: cAzul, decoration: pw.TextDecoration.underline))),
+          ],
         ]),
       ),
-  ]));
+      if (enlace.isNotEmpty)
+        pw.Container(
+          margin: const pw.EdgeInsets.only(left: 10),
+          child: pw.Column(children: [
+            pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: enlace, width: 84, height: 84),
+            pw.SizedBox(height: 2),
+            pw.Text('Escaneá para ver los comprobantes', style: const pw.TextStyle(fontSize: 7.5, color: cTenue)),
+          ]),
+        ),
+    ]));
+  }
   body.add(pw.SizedBox(height: 8));
   body.add(pw.Text('Documento generado el ${fmtFecha(DateTime.now().toIso8601String(), hora: true)}.',
       style: const pw.TextStyle(fontSize: 8.5, color: cTenue)));
@@ -500,6 +498,8 @@ Future<void> compartirMisExpensas(BuildContext context, int cid, String periodo,
       );
       if (seguir != true) return;
     }
+    if (!context.mounted) return;
+    if (!await confirmarFirma(context, cid)) return;
     final f = await generarMisExpensas(cid, periodo);
     await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
         text: 'Mis expensas - $nombre - ${periodoTexto(periodo)}');

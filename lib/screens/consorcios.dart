@@ -67,8 +67,6 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
   late final _qr = TextEditingController(text: widget.existente?['qr_enlace']);
   late final _banco = TextEditingController(text: widget.existente?['banco']);
   late final _cbu = TextEditingController(text: widget.existente?['cbu']);
-  late final _formasPago = TextEditingController(text: widget.existente?['formas_pago']);
-  late final _notasLiq = TextEditingController(text: widget.existente?['notas_liq']);
   late String _firma = (widget.existente?['firma'] ?? '').toString();
   bool _procesando = false;
 
@@ -107,8 +105,6 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
       'qr_enlace': _qr.text.trim(),
       'banco': _banco.text.trim(),
       'cbu': _cbu.text.trim(),
-      'formas_pago': _formasPago.text.trim(),
-      'notas_liq': _notasLiq.text.trim(),
       'creado': widget.existente?['creado'] ?? DateTime.now().toIso8601String(),
     };
     await Db.save('consorcios', v);
@@ -146,8 +142,6 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
               tipo: TextInputType.url, icono: Icons.qr_code_2),
           campo(_banco, 'Banco y tipo de cuenta del consorcio', icono: Icons.account_balance),
           campo(_cbu, 'CBU / alias', icono: Icons.pin),
-          campo(_formasPago, 'Formas de pago (efectivo, transferencia, dónde y horarios)', lineas: 2),
-          campo(_notasLiq, 'Notas para la liquidación', lineas: 2),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(12),

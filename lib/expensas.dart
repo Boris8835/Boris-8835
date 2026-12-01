@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'db.dart';
+import 'firma_pdf.dart';
 import 'pdf_informes.dart';
 import 'widgets.dart';
 
@@ -224,7 +225,9 @@ Future<void> _enviarPdf(BuildContext context, Future<dynamic> Function() generar
   }
 }
 
-Future<void> compartirExpensaUnidad(BuildContext context, Map<String, dynamic> e) {
+Future<void> compartirExpensaUnidad(BuildContext context, Map<String, dynamic> e) async {
+  if (!await confirmarFirma(context, e['consorcio_id'])) return;
+  if (!context.mounted) return;
   return _enviarPdf(context, () async {
     final cons = await Db.one('consorcios', e['consorcio_id'] as int);
     final unidad = e['unidad_id'] == null ? null : await Db.one('unidades', e['unidad_id'] as int);
@@ -236,7 +239,11 @@ Future<void> compartirExpensaUnidad(BuildContext context, Map<String, dynamic> e
       '${fmtPlata(_n(e['total']))} - resta ${fmtPlata(restaDe(e))} (${e['estado'] == 'Pagado' ? 'PAGADO' : 'DEBE'})');
 }
 
-Future<void> compartirEstadoCuenta(BuildContext context, int unidadId) {
+Future<void> compartirEstadoCuenta(BuildContext context, int unidadId) async {
+  final u0 = await Db.one('unidades', unidadId);
+  if (!context.mounted) return;
+  if (!await confirmarFirma(context, u0?['consorcio_id'])) return;
+  if (!context.mounted) return;
   return _enviarPdf(context, () async {
     final unidad = (await Db.one('unidades', unidadId))!;
     final cons = await Db.one('consorcios', unidad['consorcio_id'] as int);
