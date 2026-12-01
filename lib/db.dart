@@ -31,6 +31,11 @@ class Db {
     concepto TEXT, tipo TEXT, monto REAL, notas TEXT)''';
 
   /// v6: modelo "Mis expensas" (art. 10): rubros, comprobantes, cuotas, juicios, banco, datos legales.
+  /// v7: alias bancario separado del CBU/CVU.
+  static Future<void> _migrar7(Database db) async {
+    await _intentar(db, 'ALTER TABLE consorcios ADD COLUMN alias TEXT');
+  }
+
   static Future<void> _migrar6(Database db) async {
     for (final c in [
       'admin_matricula TEXT', 'admin_cuit TEXT', 'web_reclamos TEXT', 'tel_reclamos TEXT',
@@ -119,7 +124,7 @@ class Db {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'consorcio_field.db'),
-      version: 6,
+      version: 7,
       onUpgrade: (db, viejo, nuevo) async {
         if (viejo < 2) {
           await db.execute(_tablaLiquidaciones);
@@ -135,6 +140,9 @@ class Db {
         }
         if (viejo < 6) {
           await _migrar6(db);
+        }
+        if (viejo < 7) {
+          await _migrar7(db);
         }
       },
       onCreate: (db, v) async {
@@ -180,6 +188,7 @@ class Db {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           reclamo_id INTEGER NOT NULL, fecha TEXT, texto TEXT, foto TEXT)''');
         await _migrar6(db);
+        await _migrar7(db);
       },
     );
     return _db!;

@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import '../db.dart';
 import '../expensas.dart';
@@ -67,6 +68,7 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
   late final _qr = TextEditingController(text: widget.existente?['qr_enlace']);
   late final _banco = TextEditingController(text: widget.existente?['banco']);
   late final _cbu = TextEditingController(text: widget.existente?['cbu']);
+  late final _alias = TextEditingController(text: widget.existente?['alias']);
   late String _firma = (widget.existente?['firma'] ?? '').toString();
   bool _procesando = false;
 
@@ -105,6 +107,7 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
       'qr_enlace': _qr.text.trim(),
       'banco': _banco.text.trim(),
       'cbu': _cbu.text.trim(),
+      'alias': _alias.text.trim(),
       'creado': widget.existente?['creado'] ?? DateTime.now().toIso8601String(),
     };
     await Db.save('consorcios', v);
@@ -141,7 +144,34 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
           campo(_qr, 'Enlace del QR (carpeta con facturas y comprobantes del período)',
               tipo: TextInputType.url, icono: Icons.qr_code_2),
           campo(_banco, 'Banco y tipo de cuenta del consorcio', icono: Icons.account_balance),
-          campo(_cbu, 'CBU / alias', icono: Icons.pin),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(
+              controller: _cbu,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(22)],
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              decoration: deco('Número', icono: Icons.pin).copyWith(
+                prefixText: 'CVU/CBU: ',
+                prefixStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kAzul),
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                helperText: '22 dígitos',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(
+              controller: _alias,
+              textCapitalization: TextCapitalization.none,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              decoration: deco('Nombre del alias', icono: Icons.alternate_email).copyWith(
+                prefixText: 'Alias: ',
+                prefixStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kAzul),
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+              ),
+            ),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(12),

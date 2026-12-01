@@ -270,7 +270,7 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
     }
   }
   body.add(pdfSeccion('Resumen de movimientos bancarios', color: cAzul));
-  final cuentaBanco = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CBU/alias ${_s(c['cbu'])}'].where((x) => x.isNotEmpty).join(' - ');
+  final cuentaBanco = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CVU/CBU: ${_s(c['cbu'])}', if (_s(c['alias']).isNotEmpty) 'Alias: ${_s(c['alias'])}'].where((x) => x.isNotEmpty).join(' - ');
   if (cuentaBanco.isNotEmpty) {
     body.add(_dato('Cuenta: $cuentaBanco'));
     body.add(pw.SizedBox(height: 3));
@@ -421,7 +421,7 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
   final enlace = _s(c['qr_enlace']);
   final web = _s(c['web_reclamos']);
   final telRec = _s(c['tel_reclamos']);
-  final cuenta = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CBU/alias ${_s(c['cbu'])}'].where((x) => x.isNotEmpty).join(' - ');
+  final cuenta = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CVU/CBU: ${_s(c['cbu'])}', if (_s(c['alias']).isNotEmpty) 'Alias: ${_s(c['alias'])}'].where((x) => x.isNotEmpty).join(' - ');
   if (enlace.isNotEmpty || web.isNotEmpty || telRec.isNotEmpty || cuenta.isNotEmpty) {
     body.add(pdfSeccion('Reclamos y documentación', color: cVerde));
     body.add(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
