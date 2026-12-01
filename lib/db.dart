@@ -31,6 +31,36 @@ class Db {
     concepto TEXT, tipo TEXT, monto REAL, notas TEXT)''';
 
   /// v6: modelo "Mis expensas" (art. 10): rubros, comprobantes, cuotas, juicios, banco, datos legales.
+  /// v8: configuración de movimiento de fondos (saldo inicial editable, % de fondo de reserva).
+  static Future<void> _migrar8(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS fondos_cfg(
+      consorcio_id INTEGER NOT NULL, clave TEXT NOT NULL, valor TEXT,
+      PRIMARY KEY(consorcio_id, clave))''');
+  }
+
+  static Future<String?> getCfg(int consorcioId, String clave) async {
+    final d = await _open();
+    final r = await d.query('fondos_cfg', where: 'consorcio_id = ? AND clave = ?', whereArgs: [consorcioId, clave]);
+    return r.isEmpty ? null : r.first['valor']?.toString();
+  }
+
+  /// Guarda (o borra si [valor] es null) un valor de configuración.
+  static Future<void> setCfg(int consorcioId, String clave, String? valor) async {
+    final d = await _open();
+    if (valor == null) {
+      await d.delete('fondos_cfg', where: 'consorcio_id = ? AND clave = ?', whereArgs: [consorcioId, clave]);
+    } else {
+      await d.insert('fondos_cfg', {'consorcio_id': consorcioId, 'clave': clave, 'valor': valor},
+          conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+  }
+
+  static Future<Map<String, String>> cfgDe(int consorcioId) async {
+    final d = await _open();
+    final r = await d.query('fondos_cfg', where: 'consorcio_id = ?', whereArgs: [consorcioId]);
+    return {for (final x in r) x['clave'].toString(): (x['valor'] ?? '').toString()};
+  }
+
   /// v7: alias bancario separado del CBU/CVU.
   static Future<void> _migrar7(Database db) async {
     await _intentar(db, 'ALTER TABLE consorcios ADD COLUMN alias TEXT');
@@ -124,7 +154,7 @@ class Db {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'consorcio_field.db'),
-      version: 7,
+      version: 8,
       onUpgrade: (db, viejo, nuevo) async {
         if (viejo < 2) {
           await db.execute(_tablaLiquidaciones);
@@ -143,6 +173,9 @@ class Db {
         }
         if (viejo < 7) {
           await _migrar7(db);
+        }
+        if (viejo < 8) {
+          await _migrar8(db);
         }
       },
       onCreate: (db, v) async {
@@ -189,6 +222,7 @@ class Db {
           reclamo_id INTEGER NOT NULL, fecha TEXT, texto TEXT, foto TEXT)''');
         await _migrar6(db);
         await _migrar7(db);
+        await _migrar8(db);
       },
     );
     return _db!;

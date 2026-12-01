@@ -236,14 +236,15 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
 
   // ---- Estado financiero
   final ant = d.anterior;
-  final ingAnt = ant.expensas + ant.deudas + ant.otros;
-  final ingMes = d.mes.expensas + d.mes.deudas + d.mes.otros;
+  final ingAnt = ant.expensas + ant.extra + ant.deudas + ant.otros;
+  final ingMes = d.mes.expensas + d.mes.extra + d.mes.deudas + d.mes.otros;
   body.add(pdfSeccion('Estado financiero', color: cVerde));
   body.add(pdfTabla(
     ['Concepto', periodoTexto(_periodoAnterior(periodo)), periodoTexto(periodo)],
     [
       [pdfCelda('Saldo inicial'), pdfCelda(_pl(ant.saldoInicial), align: pw.TextAlign.right), pdfCelda(_pl(d.mes.saldoInicial), align: pw.TextAlign.right)],
       [pdfCelda('Ingresos - expensas cobradas'), pdfCelda(_pl(ant.expensas), align: pw.TextAlign.right), pdfCelda(_pl(d.mes.expensas), align: pw.TextAlign.right)],
+      [pdfCelda('Ingresos - expensas extraordinarias'), pdfCelda(_pl(ant.extra), align: pw.TextAlign.right), pdfCelda(_pl(d.mes.extra), align: pw.TextAlign.right)],
       [pdfCelda('Ingresos - deudas y convenios'), pdfCelda(_pl(ant.deudas), align: pw.TextAlign.right), pdfCelda(_pl(d.mes.deudas), align: pw.TextAlign.right)],
       [pdfCelda('Ingresos - otros'), pdfCelda(_pl(ant.otros), align: pw.TextAlign.right), pdfCelda(_pl(d.mes.otros), align: pw.TextAlign.right)],
       [pdfCelda('TOTAL INGRESOS', bold: true), pdfCelda(_pl(ingAnt), align: pw.TextAlign.right, bold: true, color: cVerde), pdfCelda(_pl(ingMes), align: pw.TextAlign.right, bold: true, color: cVerde)],

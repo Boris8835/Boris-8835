@@ -76,7 +76,12 @@ class GastosScreen extends StatelessWidget {
 
 class GastoForm extends StatefulWidget {
   final Map<String, dynamic>? existente;
-  const GastoForm({super.key, this.existente});
+  // Para cargar un gasto nuevo ya ubicado (desde Movimiento de fondos)
+  final int? consorcioId;
+  final String? consorcioNombre;
+  final int? rubro;
+  final DateTime? fecha;
+  const GastoForm({super.key, this.existente, this.consorcioId, this.consorcioNombre, this.rubro, this.fecha});
 
   @override
   State<GastoForm> createState() => _GastoFormState();
@@ -111,6 +116,12 @@ class _GastoFormState extends State<GastoForm> {
   void initState() {
     super.initState();
     final e = widget.existente;
+    if (e == null) {
+      _consorcioId = widget.consorcioId;
+      _consorcioNombre = widget.consorcioNombre ?? '';
+      if (widget.rubro != null) _rubro = widget.rubro!;
+      if (widget.fecha != null) _fecha = widget.fecha!;
+    }
     if (e != null) {
       _consorcioId = e['consorcio_id'] as int?;
       _consorcioNombre = (e['consorcio_nombre'] ?? '').toString();
