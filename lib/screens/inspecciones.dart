@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 import '../db.dart';
-import '../firma_pdf.dart';
 import '../pdf_acta.dart';
 import '../widgets.dart';
 
@@ -193,7 +192,6 @@ class _InspeccionFormState extends State<InspeccionForm> {
       final insp = (await Db.one('inspecciones', id))!;
       final cons = _consorcioId == null ? null : await Db.one('consorcios', _consorcioId!);
       if (!mounted) return;
-      if (!await confirmarFirma(context, _consorcioId)) return;
       final archivo = await generarActaPdf(insp, cons);
       if (!mounted) return;
       await showModalBottomSheet(

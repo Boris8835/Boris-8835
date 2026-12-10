@@ -102,7 +102,6 @@ Future<File> generarActaPdf(Map<String, dynamic> insp, Map<String, dynamic>? con
     cuerpo.add(pdfSeccion('Observaciones generales', color: cNaranja));
     cuerpo.add(pw.Text(limpio(insp['notas']), style: const pw.TextStyle(fontSize: 10)));
   }
-  cuerpo.add(pdfBloqueFirma(consorcio, await cargarFirma(consorcio)));
 
   final doc = pw.Document(title: 'Acta de inspección', author: 'Consorcio Field');
   doc.addPage(pw.MultiPage(

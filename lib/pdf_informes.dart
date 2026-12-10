@@ -31,7 +31,6 @@ Future<File> pdfExpensaUnidad(
   List<Map<String, dynamic>> otras = const [],
 ]) async {
   final logo = await cargarLogo();
-  final firma = await cargarFirma(cons);
   final pagado = e['estado'] == 'Pagado';
   final parcial = e['estado'] == 'Parcial';
   final yaPagado = _n(e['pagado']);
@@ -164,7 +163,6 @@ Future<File> pdfExpensaUnidad(
           'La parte de cada unidad se calcula según su coeficiente de expensas (${coef.toStringAsFixed(2)} %). '
           'Ante cualquier consulta comuníquese con la administración.',
           style: const pw.TextStyle(fontSize: 8.5, color: cTenue)),
-      pdfBloqueFirma(cons, firma),
     ],
   ));
   return guardarPdf(doc, 'expensa_${e['periodo']}_${e['unidad_txt']}.pdf');
@@ -180,7 +178,6 @@ Future<File> pdfEstadoCuenta(
   List<Map<String, dynamic>> pagos = const [],
 ]) async {
   final logo = await cargarLogo();
-  final firma = await cargarFirma(cons);
   double emitido = 0, cobrado = 0, saldo = 0, parciales = 0;
   for (final x in expensas) {
     emitido += _n(x['total']);
@@ -307,7 +304,6 @@ Future<File> pdfEstadoCuenta(
       pw.SizedBox(height: 12),
       pw.Text('Documento generado el ${fmtFecha(DateTime.now().toIso8601String(), hora: true)}.',
           style: const pw.TextStyle(fontSize: 8.5, color: cTenue)),
-      pdfBloqueFirma(cons, firma),
     ],
   ));
   return guardarPdf(doc, 'estado_cuenta_${cons?['nombre'] ?? 'consorcio'}_${unidad['piso']}${unidad['numero']}.pdf');
@@ -327,7 +323,6 @@ Future<File> pdfLiquidacion(
   bool emitida,
 ) async {
   final logo = await cargarLogo();
-  final firma = await cargarFirma(cons);
   double ord = 0, ext = 0, cobrado = 0, pendiente = 0;
   for (final f in filas) {
     ord += _n(f['ordinarias']);
@@ -432,7 +427,6 @@ Future<File> pdfLiquidacion(
       pw.SizedBox(height: 12),
       pw.Text('Documento generado el ${fmtFecha(DateTime.now().toIso8601String(), hora: true)}.',
           style: const pw.TextStyle(fontSize: 8.5, color: cTenue)),
-      pdfBloqueFirma(cons, firma),
     ],
   ));
   return guardarPdf(doc, 'liquidacion_${consorcioNombre}_$periodo.pdf');
@@ -450,7 +444,6 @@ Future<File> pdfGastosIngresos({
   required List<Map<String, dynamic>> otrosIngresos,
 }) async {
   final logo = await cargarLogo();
-  final firma = await cargarFirma(cons);
   final totGastos = gastos.fold<double>(0, (a, g) => a + _n(g['monto']));
   final totCobros = cobros.fold<double>(0, (a, g) => a + _n(g['monto']));
   final totOtros = otrosIngresos.fold<double>(0, (a, g) => a + _n(g['monto']));
@@ -530,7 +523,6 @@ Future<File> pdfGastosIngresos({
       pw.SizedBox(height: 12),
       pw.Text('Documento generado el ${fmtFecha(DateTime.now().toIso8601String(), hora: true)}.',
           style: const pw.TextStyle(fontSize: 8.5, color: cTenue)),
-      pdfBloqueFirma(cons, firma),
     ],
   ));
   return guardarPdf(doc, 'gastos_ingresos_$consorcioNombre.pdf');

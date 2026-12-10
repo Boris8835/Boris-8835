@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'compartir_app.dart' show kWebExpensas;
 import 'db.dart';
 import 'expensas.dart';
-import 'firma_pdf.dart';
 import 'fondos.dart';
 import 'pdf_estilo.dart';
 import 'screens/gastos.dart' show kRubros;
@@ -76,9 +76,6 @@ Future<List<String>> validarMisExpensas(int cid, String periodo) async {
   if (_s(c['admin_matricula']).isEmpty) w.add('Falta el número de inscripción (matrícula) del administrador.');
   if (_s(c['admin_cuit']).isEmpty) w.add('Falta el CUIT del administrador.');
   if (_s(c['cuit']).isEmpty) w.add('Falta el CUIT del consorcio.');
-  if (_s(c['qr_enlace']).isEmpty) {
-    w.add('Falta el enlace del QR con facturas y comprobantes del período (obligatorio). Subí los comprobantes y probá que abra.');
-  }
   if (_s(c['web_reclamos']).isEmpty || _s(c['tel_reclamos']).isEmpty) {
     w.add('Faltan el sitio web y/o el teléfono oficiales para reclamos.');
   }
@@ -118,7 +115,6 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
   final d = await _cargar(cid, periodo);
   final c = d.cons;
   final logo = await cargarLogo();
-  final firma = await cargarFirma(c);
   final nombre = _s(c['nombre']);
   final totalGastos = d.gastos.fold<double>(0, (a, g) => a + _n(g['monto']));
   final totOrd = d.gastos.where((g) => !_extra(g)).fold<double>(0, (a, g) => a + _n(g['monto']));
@@ -419,7 +415,7 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
       style: const pw.TextStyle(fontSize: 8.5, color: cTenue)));
 
   // ---- Reclamos y documentación (solo lo que está cargado)
-  final enlace = _s(c['qr_enlace']);
+  final enlace = _s(c['qr_enlace']).isEmpty ? kWebExpensas : _s(c['qr_enlace']);
   final web = _s(c['web_reclamos']);
   final telRec = _s(c['tel_reclamos']);
   final cuenta = [_s(c['banco']), if (_s(c['cbu']).isNotEmpty) 'CVU/CBU: ${_s(c['cbu'])}', if (_s(c['alias']).isNotEmpty) 'Alias: ${_s(c['alias'])}'].where((x) => x.isNotEmpty).join(' - ');
@@ -433,7 +429,7 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
           if (telRec.isNotEmpty) _dato('Reclamos - teléfono: $telRec'),
           if (enlace.isNotEmpty) ...[
             pw.SizedBox(height: 6),
-            pw.Text('Documentación del período: facturas, comprobantes y constancia de aportes y contribuciones del personal.',
+            pw.Text('Documentación del período en nuestra página web: facturas, comprobantes y aportes del personal.',
                 style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: cNavy)),
             pw.UrlLink(
                 destination: enlace,
@@ -446,9 +442,9 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
         pw.Container(
           margin: const pw.EdgeInsets.only(left: 10),
           child: pw.Column(children: [
-            pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: enlace, width: 84, height: 84),
+            pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: enlace, width: 96, height: 96),
             pw.SizedBox(height: 2),
-            pw.Text('Escaneá para ver los comprobantes', style: const pw.TextStyle(fontSize: 7.5, color: cTenue)),
+            pw.Text('Escaneá: facturas, comprobantes\ny aportes del personal', style: const pw.TextStyle(fontSize: 7.5, color: cTenue)),
           ]),
         ),
     ]));
@@ -456,7 +452,6 @@ Future<File> generarMisExpensas(int cid, String periodo) async {
   body.add(pw.SizedBox(height: 8));
   body.add(pw.Text('Documento generado el ${fmtFecha(DateTime.now().toIso8601String(), hora: true)}.',
       style: const pw.TextStyle(fontSize: 8.5, color: cTenue)));
-  body.add(pdfBloqueFirma(c, firma));
 
   final doc = pw.Document(title: 'Mis expensas ${periodoTexto(periodo)}', author: 'Consorcio Field');
   doc.addPage(pw.MultiPage(
@@ -500,7 +495,6 @@ Future<void> compartirMisExpensas(BuildContext context, int cid, String periodo,
       if (seguir != true) return;
     }
     if (!context.mounted) return;
-    if (!await confirmarFirma(context, cid)) return;
     final f = await generarMisExpensas(cid, periodo);
     await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
         text: 'Mis expensas - $nombre - ${periodoTexto(periodo)}');

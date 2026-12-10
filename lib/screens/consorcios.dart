@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import '../db.dart';
 import '../expensas.dart';
-import '../firma.dart';
 import '../widgets.dart';
 
 // =====================================================================
@@ -69,25 +68,6 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
   late final _banco = TextEditingController(text: widget.existente?['banco']);
   late final _cbu = TextEditingController(text: widget.existente?['cbu']);
   late final _alias = TextEditingController(text: widget.existente?['alias']);
-  late String _firma = (widget.existente?['firma'] ?? '').toString();
-  bool _procesando = false;
-
-  Future<void> _escanearFirma() async {
-    setState(() => _procesando = true);
-    try {
-      final r = await escanearFirma();
-      if (r != null) {
-        setState(() => _firma = r);
-      } else if (mounted) {
-        aviso(context, 'No se detectó la firma. Firmá con birome oscura sobre hoja blanca y con buena luz.');
-      }
-    } catch (e) {
-      if (mounted) aviso(context, 'No se pudo escanear la firma: $e');
-    } finally {
-      if (mounted) setState(() => _procesando = false);
-    }
-  }
-
   Future<void> _guardar() async {
     if (!_k.currentState!.validate()) return;
     final v = <String, dynamic>{
@@ -99,7 +79,6 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
       'admin_tel': _tel.text.trim(),
       'admin_email': _mail.text.trim(),
       'notas': _notas.text.trim(),
-      'firma': _firma,
       'admin_matricula': _matricula.text.trim(),
       'admin_cuit': _admCuit.text.trim(),
       'web_reclamos': _web.text.trim(),
@@ -141,7 +120,7 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
           ),
           campo(_web, 'Sitio web oficial para reclamos', tipo: TextInputType.url, icono: Icons.language),
           campo(_telRec, 'Teléfono oficial para reclamos', tipo: TextInputType.phone, icono: Icons.support_agent),
-          campo(_qr, 'Enlace del QR (carpeta con facturas y comprobantes del período)',
+          campo(_qr, 'Enlace del QR (si lo dejás vacío se usa nuestra página web)',
               tipo: TextInputType.url, icono: Icons.qr_code_2),
           campo(_banco, 'Banco y tipo de cuenta del consorcio', icono: Icons.account_balance),
           Padding(
@@ -171,43 +150,6 @@ class _ConsorcioFormState extends State<ConsorcioForm> {
                 floatingLabelBehavior: FloatingLabelBehavior.always,
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kAzul, width: 2)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Firma del administrador/a',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              const Text('Se agrega al final de todos los PDF. Firmá con birome oscura en una hoja blanca, con buena luz, y sacale una foto.',
-                  style: TextStyle(fontSize: 15)),
-              const SizedBox(height: 10),
-              if (_firma.isNotEmpty && File(_firma).existsSync())
-                Container(
-                  height: 110,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                      color: Colors.white, border: Border.all(color: Colors.black26), borderRadius: BorderRadius.circular(10)),
-                  child: Image.file(File(_firma), fit: BoxFit.contain),
-                ),
-              const SizedBox(height: 8),
-              if (_procesando)
-                const Center(child: CircularProgressIndicator())
-              else ...[
-                BotonGrande(
-                    icono: Icons.photo_camera,
-                    texto: _firma.isEmpty ? 'ESCANEAR FIRMA CON LA CÁMARA' : 'ESCANEAR DE NUEVO',
-                    color: kNaranja,
-                    onPressed: _escanearFirma),
-                if (_firma.isNotEmpty)
-                  TextButton.icon(
-                      onPressed: () => setState(() => _firma = ''),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Quitar firma')),
-              ],
-            ]),
           ),
           const SizedBox(height: 10),
           campo(_notas, 'Notas', lineas: 3),

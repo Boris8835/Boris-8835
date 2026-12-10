@@ -187,7 +187,6 @@ class Fondos {
 
 Future<File> pdfMovimientoFondos(Map<String, dynamic>? cons, String consorcioNombre, MovimientoFondos m) async {
   final logo = await cargarLogo();
-  final firma = await cargarFirma(cons);
   String pl(num v) => limpio(fmtPlata(v));
   final ok = m.resultado >= 0;
   final doc = pw.Document(title: 'Movimiento de fondos', author: 'Consorcio Field');
@@ -269,7 +268,6 @@ Future<File> pdfMovimientoFondos(Map<String, dynamic>? cons, String consorcioNom
       pw.SizedBox(height: 8),
       pw.Text('Documento generado el ${fmtFecha(DateTime.now().toIso8601String(), hora: true)}.',
           style: const pw.TextStyle(fontSize: 8.5, color: cTenue)),
-      pdfBloqueFirma(cons, firma),
     ],
   ));
   return guardarPdf(doc, 'movimiento_fondos_${consorcioNombre}_${m.periodo}.pdf');

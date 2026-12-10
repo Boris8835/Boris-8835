@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../db.dart';
-import '../firma_pdf.dart';
 import '../fondos.dart';
 import '../rubros.dart';
 import '../widgets.dart';
@@ -140,7 +139,6 @@ class _FondosScreenState extends State<FondosScreen> {
 
   Future<void> _pdf() async {
     if (_m == null) return;
-    if (!await confirmarFirma(context, _cid)) return;
     try {
       final cons = await Db.one('consorcios', _cid!);
       final f = await pdfMovimientoFondos(cons, _cnombre, _m!);

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../db.dart';
-import '../firma_pdf.dart';
 import '../pdf_informes.dart';
 import '../widgets.dart';
 
@@ -40,7 +39,6 @@ class _InformeFinancieroScreenState extends State<InformeFinancieroScreen> {
       aviso(context, 'Elegí el consorcio');
       return;
     }
-    if (!await confirmarFirma(context, _cid)) return;
     setState(() => _trabajando = true);
     try {
       final cons = await Db.one('consorcios', _cid!);

@@ -209,45 +209,6 @@ pw.Widget pdfPie(pw.Context c) {
   );
 }
 
-/// Carga la imagen de la firma del administrador (si el consorcio tiene una).
-/// La firma solo va en el PDF si el administrador la activa para ese documento.
-bool pdfFirmaActiva = false;
-
-Future<pw.MemoryImage?> cargarFirma(Map<String, dynamic>? cons) async {
-  if (!pdfFirmaActiva) return null;
-  try {
-    final ruta = (cons?['firma'] ?? '').toString();
-    if (ruta.isEmpty) return null;
-    final f = File(ruta);
-    if (!await f.exists()) return null;
-    return pw.MemoryImage(await f.readAsBytes());
-  } catch (_) {
-    return null;
-  }
-}
-
-/// Bloque de firma del administrador al final del informe.
-pw.Widget pdfBloqueFirma(Map<String, dynamic>? cons, pw.MemoryImage? firma) {
-  if (firma == null) return pw.SizedBox();
-  final nombre = limpio(cons?['admin_nombre'] ?? '');
-  return pw.Container(
-    margin: const pw.EdgeInsets.only(top: 26),
-    child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-      pw.Column(children: [
-        if (firma != null)
-          pw.Container(height: 54, width: 170, child: pw.Image(firma, fit: pw.BoxFit.contain))
-        else
-          pw.SizedBox(height: 40),
-        pw.Container(width: 200, height: 0.8, color: cTexto),
-        pw.SizedBox(height: 3),
-        pw.Text(nombre.isEmpty ? 'Administrador/a' : nombre,
-            style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: cNavy)),
-        pw.Text(nombre.isEmpty ? 'Firma' : 'Administrador/a - Firma',
-            style: const pw.TextStyle(fontSize: 8.5, color: cTenue)),
-      ]),
-    ]),
-  );
-}
 
 Future<File> guardarPdf(pw.Document doc, String nombre) async {
   final base = await getApplicationDocumentsDirectory();

@@ -80,3 +80,7 @@ Todo se guarda en el celular (`consorcio_field.db`), cada módulo en tablas sepa
 - **Ingresos**: Saldo inicial (editable con el lápiz cuando no hay mes anterior), Expensas ordinarias (cobradas en el mes), Deudas y convenios (expensas ordinarias atrasadas pagadas), Fondo de reserva (% editable; 0 = sin fondo) y otros ingresos.
 - **Gastos por rubro (1 a 10)**: cada rubro muestra los gastos del mes y el botón AGREGAR GASTO (tipo y número de factura, proveedor o nombre de quien presta el servicio / comercio).
 - **Resultado final** = total de entradas − total de salidas. El PDF incluye todo el detalle.
+
+## Novedades v2.2
+- Se eliminó el escaneo de la firma del administrador y la firma en todos los PDF.
+- El PDF "Mis expensas" imprime siempre un QR a nuestra página web (https://boris8835.github.io/expensas/) con facturas, comprobantes y aportes del personal. Si en el consorcio cargás otro enlace, usa ese.
