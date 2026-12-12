@@ -284,6 +284,9 @@ class ListaModuloState extends State<ListaModulo> {
 }
 
 // ---------- Selector de consorcio ----------
+/// Consorcio elegido en la pantalla inicial: los módulos lo preseleccionan.
+final ValueNotifier<int?> consorcioActivo = ValueNotifier<int?>(null);
+
 class ConsorcioDropdown extends StatefulWidget {
   final int? valor;
   final ValueChanged<Map<String, dynamic>?> onChanged;
@@ -315,10 +318,21 @@ class _ConsorcioDropdownState extends State<ConsorcioDropdown> {
     _sel = widget.valor;
     Db.all('consorcios', orderBy: 'nombre COLLATE NOCASE').then((l) {
       if (mounted) {
+        Map<String, dynamic>? pre;
+        if (widget.valor == null && consorcioActivo.value != null) {
+          final i = l.indexWhere((e) => e['id'] == consorcioActivo.value);
+          if (i >= 0) pre = l[i];
+        }
         setState(() {
           _lista = l;
           _listo = true;
+          if (pre != null) _sel = pre['id'] as int?;
         });
+        if (pre != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onChanged(pre);
+          });
+        }
       }
     });
   }

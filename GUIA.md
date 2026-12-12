@@ -84,3 +84,9 @@ Todo se guarda en el celular (`consorcio_field.db`), cada módulo en tablas sepa
 ## Novedades v2.2
 - Se eliminó el escaneo de la firma del administrador y la firma en todos los PDF.
 - El PDF "Mis expensas" imprime siempre un QR a nuestra página web (https://boris8835.github.io/expensas/) con facturas, comprobantes y aportes del personal. Si en el consorcio cargás otro enlace, usa ese.
+
+## Novedades v2.3 – Nueva interfaz
+- **Pantalla inicial**: se elige primero el consorcio (tarjetas con dirección y cantidad de unidades) y el botón NUEVO CONSORCIO crea uno nuevo.
+- **Menú del consorcio**: al entrar se ven los módulos en baldosas de colores (Datos y unidades, Propietarios, Inspecciones, Órdenes de trabajo, Gastos y facturas, Ingresos, Movimiento de fondos, Informe gastos e ingresos, Liquidación, Reclamos, Consulta rápida y Plantillas).
+- El consorcio elegido queda **preseleccionado** en cada módulo (se puede cambiar igual).
+- Todo el funcionamiento de la v2.2 se mantiene sin cambios.

@@ -10,7 +10,7 @@ import 'widgets.dart';
 // en texto: solo su huella con sal y 60.000 repeticiones.)
 // =====================================================================
 const String kDesarrollador = 'Boris Javier Casanueva Muñoz';
-const String kVersionApp = '2.2';
+const String kVersionApp = '2.3';
 
 /// Página web donde los propietarios ven facturas, comprobantes y aportes del personal (QR del PDF Mis expensas).
 const String kWebExpensas = 'https://boris8835.github.io/expensas/';
