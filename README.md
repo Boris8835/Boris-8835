@@ -1,3 +1,8 @@
+> # ⛔ NO USAR
+> **Este repositorio está obsoleto.** La app vigente de Consorcio Field es **[consorcio-field](https://github.com/Boris8835/consorcio-field)**. No descargues ni actualices nada desde acá.
+
+---
+
 # 📋 Registro de Órdenes de Trabajo Diario
 
 > Sistema de registro de órdenes de trabajo con reporte listo para compartir por WhatsApp.
